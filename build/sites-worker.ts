@@ -25,4 +25,13 @@ export default {
     }
     return runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
   },
+  // Cloudflare Cron Trigger (own-account deployments): send due payment reminders.
+  async scheduled(_controller: ScheduledController, _env: Cloudflare.Env, ctx: ExecutionContext) {
+    ctx.waitUntil(
+      import("../lib/reminders")
+        .then((m) => m.autoRun())
+        .then((r) => console.log("reminders", JSON.stringify(r)))
+        .catch((e) => console.error("reminders failed", e)),
+    );
+  },
 };
