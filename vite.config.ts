@@ -13,15 +13,26 @@ const { d1, r2 } = hostingConfig;
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
 const managedLinux = readExecutionProfile() === "managed-linux";
 
+// Own Cloudflare account: set QIST_D1_DATABASE_ID (and optionally QIST_WORKER_NAME) as build
+// variables. Leaving them unset keeps the original hosted-platform behaviour.
+const ownD1Id = process.env.QIST_D1_DATABASE_ID?.trim();
+
 const localBindingConfig = {
+  ...(ownD1Id
+    ? {
+        name: process.env.QIST_WORKER_NAME?.trim() || "qist",
+        // Daily payment reminders at 06:00 UTC (09:00 Baghdad).
+        triggers: { crons: ["0 6 * * *"] },
+      }
+    : {}),
   main: "./build/sites-worker.ts",
   compatibility_flags: ["nodejs_compat"],
   d1_databases: d1
     ? [
         {
           binding: d1,
-          database_name: "site-creator-d1",
-          database_id: SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
+          database_name: ownD1Id ? "qist-db" : "site-creator-d1",
+          database_id: ownD1Id || SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
         },
       ]
     : [],
